@@ -211,6 +211,130 @@ function getActiveAnnouncements(): array {
     }
 }
 
+function announcementsHasWebsiteColumn(): bool {
+    if (array_key_exists('_ann_publish_website_col', $GLOBALS)) {
+        return (bool)$GLOBALS['_ann_publish_website_col'];
+    }
+    try {
+        $db = getDB();
+        $stmt = $db->query("SHOW COLUMNS FROM announcements LIKE 'publish_website'");
+        $GLOBALS['_ann_publish_website_col'] = (bool)$stmt->fetch();
+    } catch (Exception $e) {
+        $GLOBALS['_ann_publish_website_col'] = false;
+    }
+    return (bool)$GLOBALS['_ann_publish_website_col'];
+}
+
+function ensurePublicWebsiteSchema(): void {
+    static $attempted = false;
+    if ($attempted || announcementsHasWebsiteColumn()) {
+        return;
+    }
+    $attempted = true;
+    try {
+        getDB()->exec("ALTER TABLE `announcements` ADD COLUMN `publish_website` TINYINT(1) NOT NULL DEFAULT 0 AFTER `status`");
+        $GLOBALS['_ann_publish_website_col'] = true;
+    } catch (Exception $e) {
+        // Column may already exist or DB user lacks ALTER rights
+    }
+}
+
+function getPublicAnnouncements(int $limit = 10, int $offset = 0): array {
+    try {
+        $db = getDB();
+        if (announcementsHasWebsiteColumn()) {
+            $sql = "SELECT a.*, u.username AS author_name
+                    FROM announcements a
+                    LEFT JOIN users u ON a.author_id = u.id
+                    WHERE a.status = 'active'
+                      AND a.publish_website = 1
+                      AND a.start_date <= CURDATE()
+                      AND a.end_date >= CURDATE()
+                    ORDER BY a.priority DESC, a.created_at DESC
+                    LIMIT " . (int)$limit . " OFFSET " . (int)$offset;
+            return $db->query($sql)->fetchAll() ?: [];
+        }
+        $sql = "SELECT a.*, u.username AS author_name
+                FROM announcements a
+                LEFT JOIN users u ON a.author_id = u.id
+                WHERE a.status = 'active'
+                  AND a.start_date <= CURDATE()
+                  AND a.end_date >= CURDATE()
+                ORDER BY a.created_at DESC
+                LIMIT " . (int)$limit . " OFFSET " . (int)$offset;
+        return $db->query($sql)->fetchAll() ?: [];
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
+function countPublicAnnouncements(): int {
+    try {
+        $db = getDB();
+        if (announcementsHasWebsiteColumn()) {
+            $stmt = $db->query("SELECT COUNT(*) FROM announcements WHERE status = 'active' AND publish_website = 1 AND start_date <= CURDATE() AND end_date >= CURDATE()");
+        } else {
+            $stmt = $db->query("SELECT COUNT(*) FROM announcements WHERE status = 'active' AND start_date <= CURDATE() AND end_date >= CURDATE()");
+        }
+        return (int)$stmt->fetchColumn();
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
+function getPublicAnnouncementById(int $id): ?array {
+    try {
+        $db = getDB();
+        if (announcementsHasWebsiteColumn()) {
+            $stmt = $db->prepare("SELECT a.*, u.username AS author_name
+                FROM announcements a
+                LEFT JOIN users u ON a.author_id = u.id
+                WHERE a.id = ? AND a.status = 'active' AND a.publish_website = 1
+                  AND a.start_date <= CURDATE() AND a.end_date >= CURDATE()");
+        } else {
+            $stmt = $db->prepare("SELECT a.*, u.username AS author_name
+                FROM announcements a
+                LEFT JOIN users u ON a.author_id = u.id
+                WHERE a.id = ? AND a.status = 'active'
+                  AND a.start_date <= CURDATE() AND a.end_date >= CURDATE()");
+        }
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function getPublicSiteContext(): array {
+    $studentCount = 0;
+    $teacherCount = 0;
+    $classCount = 0;
+
+    try {
+        $db = getDB();
+        $studentCount = (int)$db->query("SELECT COUNT(*) FROM students WHERE status = 'active'")->fetchColumn();
+        $teacherCount = (int)$db->query("SELECT COUNT(*) FROM staff WHERE status = 'active'")->fetchColumn();
+        $classCount   = (int)$db->query("SELECT COUNT(*) FROM classes")->fetchColumn();
+    } catch (Exception $e) {
+        $studentCount = 1250;
+        $teacherCount = 52;
+        $classCount   = 28;
+    }
+
+    return [
+        'schoolName'      => getSetting('school_name', 'Shalaka Jatan Ali Secondary School'),
+        'schoolNameShort' => getSetting('school_name_short', 'SJASS'),
+        'schoolMotto'     => getSetting('school_motto', 'Excellence Through Knowledge'),
+        'schoolAddress'   => getSetting('school_address', 'Yabello, Borana Zone, Oromia Region, Ethiopia'),
+        'schoolPhone'     => getSetting('school_phone', '+251 46 661 0001'),
+        'schoolEmail'     => getSetting('school_email', 'info@sjassms.edu.et'),
+        'studentCount'    => $studentCount,
+        'teacherCount'    => $teacherCount,
+        'classCount'      => $classCount,
+    ];
+}
+
 function photoUrl(string|null $photo, string $placeholder = 'user'): string {
     if ($photo && file_exists(ROOT . '/' . $photo)) {
         return BASE_URL . '/' . $photo;

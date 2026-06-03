@@ -574,6 +574,7 @@ CREATE TABLE `announcements` (
   `attachment` varchar(255) DEFAULT NULL,
   `views` int(11) DEFAULT 0,
   `status` enum('active','inactive') DEFAULT 'active',
+  `publish_website` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `author_id` (`author_id`)
@@ -1107,11 +1108,12 @@ INSERT INTO `student_attendance` (`student_id`, `class_id`, `date`, `status`, `r
 (1, 1, '2024-09-11', 'present', 3), (1, 1, '2024-09-12', 'present', 3);
 
 -- Sample Announcements
-INSERT INTO `announcements` (`title`, `content`, `target_role`, `author_id`, `start_date`, `end_date`, `priority`, `status`) VALUES
-('Welcome to 2024-2025 Academic Year', 'Dear students, staff, and parents. We are delighted to welcome you to the new academic year 2024-2025. Let us work together to achieve excellence!', 'all', 2, '2024-09-01', '2024-09-15', 'important', 'active'),
-('Semester 1 Exam Schedule', 'The Semester 1 mid-term examinations will begin on November 11, 2024. Students are advised to prepare adequately. Timetables are available at the registrar office.', 'all', 2, '2024-10-25', '2024-11-10', 'urgent', 'active'),
-('Library Hours Updated', 'The school library is now open from 7:30 AM to 5:30 PM Monday through Friday. Students are encouraged to make use of library resources.', 'student', 2, '2024-09-05', '2025-07-30', 'normal', 'active'),
-('Staff Meeting', 'All teaching staff are required to attend the monthly staff meeting on Friday, September 27, 2024 at 3:00 PM in the conference room.', 'teacher', 2, '2024-09-20', '2024-09-27', 'important', 'active');
+INSERT INTO `announcements` (`title`, `content`, `target_role`, `author_id`, `start_date`, `end_date`, `priority`, `status`, `publish_website`) VALUES
+('Welcome to 2024-2025 Academic Year', 'Dear students, staff, and parents. We are delighted to welcome you to the new academic year 2024-2025. Let us work together to achieve excellence!', 'all', 2, '2024-09-01', '2026-12-31', 'important', 'active', 1),
+('Registration Open for New Academic Year', 'New and returning students may register at the school office in Yabello. Bring previous report cards and guardian identification.', 'all', 2, '2024-09-01', '2026-12-31', 'urgent', 'active', 1),
+('Semester 1 Exam Schedule', 'The Semester 1 mid-term examinations will begin on November 11, 2024. Students are advised to prepare adequately. Timetables are available at the registrar office.', 'all', 2, '2024-10-25', '2026-12-31', 'urgent', 'active', 1),
+('Library Hours Updated', 'The school library is now open from 7:30 AM to 5:30 PM Monday through Friday. Students are encouraged to make use of library resources.', 'student', 2, '2024-09-05', '2026-12-31', 'normal', 'active', 0),
+('Staff Meeting', 'All teaching staff are required to attend the monthly staff meeting on Friday, September 27, 2024 at 3:00 PM in the conference room.', 'teacher', 2, '2024-09-20', '2026-12-31', 'important', 'active', 0);
 
 -- Sample Exams
 INSERT INTO `exams` (`title`, `type`, `semester_id`, `class_id`, `subject_id`, `exam_date`, `total_marks`, `pass_marks`, `weight_percent`, `created_by`) VALUES

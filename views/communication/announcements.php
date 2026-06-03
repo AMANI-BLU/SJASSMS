@@ -30,6 +30,9 @@
           <div>
             <span class="badge bg-<?= $badgeColor ?> me-1"><?= ucfirst($ann['priority']) ?></span>
             <span class="badge bg-light text-dark"><?= ucfirst(str_replace('_',' ',$ann['target_role'])) ?></span>
+            <?php if (!empty($ann['publish_website'])): ?>
+            <span class="badge bg-success"><i class="fas fa-globe me-1"></i>Website</span>
+            <?php endif; ?>
           </div>
           <?php if ($canCreate && Auth::id() == $ann['author_id']): ?>
           <form action="<?= url('communication/announcements/delete/'.$ann['id']) ?>" method="POST" onsubmit="return confirm('Delete this announcement?')">
@@ -94,10 +97,23 @@
               </select>
             </div>
             <div class="col-md-4">
+              <label class="form-label fw-semibold">Start Date</label>
+              <input type="date" name="start_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+            </div>
+            <div class="col-md-4">
               <label class="form-label fw-semibold">Valid Until</label>
               <input type="date" name="end_date" class="form-control flatpickr" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" required>
             </div>
           </div>
+          <?php if (function_exists('announcementsHasWebsiteColumn') && announcementsHasWebsiteColumn()): ?>
+          <div class="form-check mt-3 p-3 bg-light rounded border">
+            <input class="form-check-input" type="checkbox" name="publish_website" value="1" id="publishWebsite" checked>
+            <label class="form-check-label fw-semibold" for="publishWebsite">
+              <i class="fas fa-globe text-success me-1"></i> Publish on public website
+            </label>
+            <div class="form-text">Shows on the school homepage and <a href="<?= url('news') ?>" target="_blank" rel="noopener">News page</a> for visitors.</div>
+          </div>
+          <?php endif; ?>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

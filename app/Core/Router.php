@@ -9,8 +9,15 @@ class Router {
     }
 
     private function registerRoutes(): void {
+        // Public website
+        $this->add('GET',  '',                    'HomeController', 'index');
+        $this->add('GET',  'about',               'HomeController', 'about');
+        $this->add('GET',  'programs',           'HomeController', 'programs');
+        $this->add('GET',  'contact',            'HomeController', 'contact');
+        $this->add('GET',  'news',                'HomeController', 'news');
+        $this->add('GET',  'news/{id}',           'HomeController', 'newsShow');
+        
         // Auth
-        $this->add('GET',  '',                    'AuthController', 'showLogin');
         $this->add('GET',  'login',               'AuthController', 'showLogin');
         $this->add('POST', 'login',               'AuthController', 'login');
         $this->add('GET',  'logout',              'AuthController', 'logout');

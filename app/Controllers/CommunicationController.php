@@ -11,6 +11,7 @@ class CommunicationController extends Controller {
 
     public function announcements(): void {
         $this->requireAuth();
+        ensurePublicWebsiteSchema();
         $db   = getDB();
         $role = Auth::role();
 
@@ -52,6 +53,10 @@ class CommunicationController extends Controller {
             'status'      => 'active',
         ];
 
+        if (announcementsHasWebsiteColumn()) {
+            $data['publish_website'] = $this->post('publish_website', '') ? 1 : 0;
+        }
+
         try {
             if ($id) {
                 $sets = implode('=?,', array_keys($data)) . '=?';
@@ -62,7 +67,8 @@ class CommunicationController extends Controller {
                 $cols = implode(',', array_keys($data));
                 $ph   = implode(',', array_fill(0, count($data), '?'));
                 $db->prepare("INSERT INTO announcements ($cols) VALUES ($ph)")->execute(array_values($data));
-                Flash::set('success', 'Announcement published.');
+                $publishedWeb = !empty($data['publish_website']);
+                Flash::set('success', $publishedWeb ? 'Announcement published to portal and public website.' : 'Announcement published.');
             }
         } catch (Exception $e) {
             Flash::set('error', 'Failed: ' . $e->getMessage());
